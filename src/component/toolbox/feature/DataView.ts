@@ -111,8 +111,12 @@ function groupSeries(ecModel: GlobalModel) {
  * Assemble content of series on cateogory axis
  * @inner
  */
-function assembleSeriesWithCategoryAxis(groups: Dictionary<SeriesGroup>): string {
+function assembleSeriesWithCategoryAxis(groups: Dictionary<SeriesGroup>): {
+    tableContent: string
+    tableData: string[][]
+} {
     const tables: string[] = [];
+    const tableData: any[][] = [];
     zrUtil.each(groups, function (group, key) {
         const categoryAxis = group.categoryAxis;
         const valueAxis = group.valueAxis;
@@ -131,16 +135,21 @@ function assembleSeriesWithCategoryAxis(groups: Dictionary<SeriesGroup>): string
         });
         // Assemble table content
         const lines = [headers.join(ITEM_SPLITER)];
+        tableData.push(headers);
         for (let i = 0; i < columns[0].length; i++) {
             const items = [];
             for (let j = 0; j < columns.length; j++) {
                 items.push(columns[j][i]);
             }
             lines.push(items.join(ITEM_SPLITER));
+            tableData.push(items);
         }
         tables.push(lines.join('\n'));
     });
-    return tables.join('\n\n' + BLOCK_SPLITER + '\n\n');
+    return {
+        tableContent: tables.join('\n\n' + BLOCK_SPLITER + '\n\n'),
+        tableData: tableData
+    };
 }
 
 /**
@@ -167,15 +176,15 @@ function assembleOtherSeries(series: SeriesModel[]) {
 function getContentFromModel(ecModel: GlobalModel) {
 
     const result = groupSeries(ecModel);
-
+    const {tableContent, tableData} = assembleSeriesWithCategoryAxis(result.seriesGroupByCategoryAxis);
     return {
         value: zrUtil.filter([
-                assembleSeriesWithCategoryAxis(result.seriesGroupByCategoryAxis),
+                tableContent,
                 assembleOtherSeries(result.other)
             ], function (str) {
                 return !!str.replace(/[\n\t\s]/g, '');
             }).join('\n\n' + BLOCK_SPLITER + '\n\n'),
-
+        data: tableData,
         meta: result.meta
     };
 }
@@ -314,6 +323,7 @@ export interface ToolboxDataViewFeatureOption extends ToolboxFeatureOption {
     buttonColor?: ColorString
     buttonTextColor?: ColorString
 }
+
 
 class DataView extends ToolboxFeature<ToolboxDataViewFeatureOption> {
 
@@ -474,6 +484,10 @@ class DataView extends ToolboxFeature<ToolboxDataViewFeatureOption> {
         };
 
         return defaultOption;
+    }
+    static getDataView(ecModel:GlobalModel) {
+      const result = getContentFromModel(ecModel);
+      return result.data;
     }
 }
 

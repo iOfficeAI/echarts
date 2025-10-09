@@ -38,7 +38,9 @@ import { AxisBaseModel } from '../../coord/AxisBaseModel';
 import { getECData } from '../../util/innerStore';
 import { createTextStyle as innerCreateTextStyle } from '../../label/labelStyle';
 import { DisplayState, TextCommonOption } from '../../util/types';
+import GlobalModel from '../../model/Global';
 
+import DataView from '../../component/toolbox/feature/DataView';
 /**
  * Create a multi dimension List structure from seriesModel.
  */
@@ -127,4 +129,9 @@ export function createTextStyle(
 ) {
     opts = opts || {};
     return innerCreateTextStyle(textStyleModel, null, null, opts.state !== 'normal');
+}
+
+
+export function getDataView(ecModel:GlobalModel) {
+    return DataView.getDataView(ecModel);
 }
