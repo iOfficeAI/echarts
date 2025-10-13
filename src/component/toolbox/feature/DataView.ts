@@ -156,35 +156,49 @@ function assembleSeriesWithCategoryAxis(groups: Dictionary<SeriesGroup>): {
  * Assemble content of other series
  */
 function assembleOtherSeries(series: SeriesModel[]) {
-    return zrUtil.map(series, function (series) {
+    const tables: string[] = [];
+    const tableData: any[][] = [];
+     zrUtil.map(series, function (series) {
         const data = series.getRawData();
         const lines = [series.name];
-        const vals: string[] = [];
         data.each(data.dimensions, function () {
+            const vals: string[] = [];
             const argLen = arguments.length;
             const dataIndex = arguments[argLen - 1];
             const name = data.getName(dataIndex);
             for (let i = 0; i < argLen - 1; i++) {
                 vals[i] = arguments[i];
             }
-            lines.push((name ? (name + ITEM_SPLITER) : '') + vals.join(ITEM_SPLITER));
+            if (name) {
+                vals.unshift(name);
+            }
+            tableData.push(vals);
+            // (name ? (name + ITEM_SPLITER) : '') +
+            lines.push(vals.join(ITEM_SPLITER));
         });
-        return lines.join('\n');
+        tables.push(lines.join('\n'));
     }).join('\n\n' + BLOCK_SPLITER + '\n\n');
+
+
+    return {
+        tableContent: tables.join('\n\n' + BLOCK_SPLITER + '\n\n'),
+        tableData: tableData
+    };
 }
 
 function getContentFromModel(ecModel: GlobalModel) {
 
     const result = groupSeries(ecModel);
     const {tableContent, tableData} = assembleSeriesWithCategoryAxis(result.seriesGroupByCategoryAxis);
+    const {tableContent: otherTableContent, tableData: otherTableData} = assembleOtherSeries(result.other);
     return {
         value: zrUtil.filter([
                 tableContent,
-                assembleOtherSeries(result.other)
+                otherTableContent
             ], function (str) {
                 return !!str.replace(/[\n\t\s]/g, '');
             }).join('\n\n' + BLOCK_SPLITER + '\n\n'),
-        data: tableData,
+        data: tableData.length > 0 ? tableData : otherTableData,
         meta: result.meta
     };
 }
